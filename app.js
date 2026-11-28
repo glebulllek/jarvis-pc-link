@@ -183,6 +183,20 @@
     e.target.style.height = Math.min(e.target.scrollHeight, 180) + 'px';
   });
 
+  // В textarea Enter по умолчанию добавляет перевод строки и НЕ отправляет
+  // форму. Без этого обработчика подсказка «Enter — отправить» не работала:
+  // пользователь видел ONLINE, но запрос до релея не уходил.
+  $('#prompt').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+    e.preventDefault();
+    const form = $('#chatForm');
+    if (typeof form.requestSubmit === 'function') {
+      form.requestSubmit();
+    } else {
+      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    }
+  });
+
   function syncSettingsForm() {
     $('#endpoint').value = settings.endpoint;
     $('#model').value = settings.model;
