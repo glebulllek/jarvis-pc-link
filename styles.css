@@ -154,7 +154,7 @@ button.send:disabled { opacity: .45; cursor: wait; }
 .settings h2 { font-size: 13px; letter-spacing: .2em; color: var(--accent); }
 .settings form { display: flex; flex-direction: column; gap: 16px; margin-top: 22px; }
 .settings label { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 11px; letter-spacing: .1em; }
-.settings input {
+.settings input, .settings select {
   background: var(--panel);
   border: 1px solid var(--line);
   color: var(--text);
@@ -163,7 +163,7 @@ button.send:disabled { opacity: .45; cursor: wait; }
   font: 13px var(--mono);
   outline: none;
 }
-.settings input:focus { border-color: var(--accent); }
+.settings input:focus, .settings select:focus { border-color: var(--accent); }
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .check { flex-direction: row !important; align-items: center; }
 .settings-actions { display: flex; gap: 8px; }

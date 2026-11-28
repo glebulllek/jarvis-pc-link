@@ -4,17 +4,25 @@
   const $ = (s) => document.querySelector(s);
   const STORE_KEY = 'jarvis-pcqwen-settings-v1';
   const CHAT_KEY = 'jarvis-pcqwen-chat-v1';
+  // Четыре пресета лимита ответа. Четвёртый — максимум, который выдерживает
+  // весь канал: PWA -> HTTPS -> релей (:8899) -> llama.cpp.
+  const MODES = { 1: 1024, 2: 3072, 3: 6144, 4: 8144 };
+  const DEFAULT_MODE = 4;
   const DEFAULTS = {
     endpoint: 'https://3b1e1c37f44a686f.jbppnb7unknu.opentunnel.xyz/v1/chat/completions',
     model: '/models/Qwen3-8B-abliterated-Q4_K_M.gguf',
     temperature: 0.7,
-    maxTokens: 1024,
+    mode: DEFAULT_MODE,
+    maxTokens: MODES[DEFAULT_MODE],
     thinking: false,
     token: '',
     installPrompt: false,
   };
 
-  let settings = load(STORE_KEY, DEFAULTS);
+  const rawSettings = (() => {
+    try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); } catch (_) { return {}; }
+  })();
+  let settings = normalizeSettings(load(STORE_KEY, DEFAULTS), rawSettings);
   let history = load(CHAT_KEY, []);
   let busy = false;
 
@@ -39,6 +47,28 @@
 
   function save(key, value) {
     localStorage.setItem(key, JSON.stringify(value));
+  }
+
+  function modeTokens(mode) {
+    return MODES[Number(mode)] || 0;
+  }
+
+  function modeForTokens(value) {
+    const n = Number(value);
+    for (const [id, tokens] of Object.entries(MODES)) {
+      if (n === tokens) return Number(id);
+    }
+    return 0;
+  }
+
+  function normalizeSettings(s, raw) {
+    // Старые настройки сохраняли только maxTokens — режим восстанавливаем
+    // по числу, чтобы установленная PWA не сбросила привычный лимит.
+    const hasMode = raw && Object.prototype.hasOwnProperty.call(raw, 'mode');
+    const explicit = hasMode ? Number(s.mode) : 0;
+    const mode = modeTokens(explicit) ? explicit : modeForTokens(s.maxTokens);
+    const tokens = modeTokens(mode) || Number(s.maxTokens) || MODES[DEFAULT_MODE];
+    return { ...s, mode, maxTokens: tokens };
   }
 
   function healthUrl() {
@@ -112,7 +142,9 @@
 
   async function ask(text) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 300000);
+    // Режим 4 (8144 токенов) на этом ПК генерируется ~30 минут. Старые
+    // 5 минут обрывали ответ раньше, чем ПК успевал его вернуть.
+    const timer = setTimeout(() => controller.abort(), 7200000);
     try {
       const res = await fetch(settings.endpoint, {
         method: 'POST',
@@ -180,7 +212,7 @@
     } catch (err) {
       bubble.remove();
       const message = err.name === 'AbortError'
-        ? 'Таймаут: ПК не ответил за 5 минут.'
+        ? 'Таймаут: ПК не ответил за 2 часа.'
         : 'Ошибка ПК: ' + (err.message || String(err));
       addMessage('error', message);
       history.push({ role: 'error', text: message });
@@ -214,6 +246,7 @@
     $('#endpoint').value = settings.endpoint;
     $('#model').value = settings.model;
     $('#temperature').value = settings.temperature;
+    $('#mode').value = String(settings.mode);
     $('#maxTokens').value = settings.maxTokens;
     $('#token').value = settings.token || '';
     $('#thinking').checked = Boolean(settings.thinking);
@@ -226,13 +259,21 @@
   });
   $('#closeSettings').addEventListener('click', () => { $('#settings').hidden = true; });
 
+  $('#mode').addEventListener('change', (event) => {
+    const tokens = modeTokens(event.target.value);
+    if (tokens) $('#maxTokens').value = tokens;
+    else $('#maxTokens').focus();
+  });
+
   $('#settingsForm').addEventListener('submit', (event) => {
     event.preventDefault();
+    const mode = Number($('#mode').value);
     settings = {
       endpoint: $('#endpoint').value.trim().replace(/\/$/, ''),
       model: $('#model').value.trim(),
       temperature: Number($('#temperature').value),
-      maxTokens: Number($('#maxTokens').value),
+      mode,
+      maxTokens: modeTokens(mode) || Number($('#maxTokens').value),
       token: $('#token').value.trim(),
       thinking: $('#thinking').checked,
       installPrompt: $('#installPrompt').checked,
