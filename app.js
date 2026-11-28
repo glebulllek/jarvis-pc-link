@@ -169,8 +169,31 @@
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error?.message || 'HTTP ' + res.status);
-      const message = data.choices?.[0]?.message || {};
+      if (!res.ok && res.status !== 202) {
+        throw new Error(data.error?.message || 'HTTP ' + res.status);
+      }
+      let payload = data;
+      if (data.job_id) {
+        // Релей не держит HTTP-соединение во время генерации: туннель рвёт его
+        // через 300 с. Забираем готовый результат короткими опросами.
+        const jobUrl = settings.endpoint.replace(
+          /\/v1\/chat\/completions\/?$/, '/v1/jobs/' + encodeURIComponent(data.job_id));
+        for (;;) {
+          await new Promise((resolve) => setTimeout(resolve, 2000));
+          const poll = await fetch(jobUrl, {
+            cache: 'no-store', headers: authHeaders(), signal: controller.signal,
+          });
+          const state = await poll.json();
+          if (state.status === 'done') { payload = state.result; break; }
+          if (state.status === 'error') {
+            throw new Error('Генерация на ПК: ' + (state.error || 'ошибка'));
+          }
+          if (state.status === 'not_found') {
+            throw new Error('Задача не найдена на релее');
+          }
+        }
+      }
+      const message = payload.choices?.[0]?.message || {};
       const answer = message.content || '';
       if (!answer.trim()) {
         const reasoning = message.reasoning_content || '';

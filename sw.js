@@ -1,4 +1,4 @@
-const CACHE = 'jarvis-pcqwen-v4';
+const CACHE = 'jarvis-pcqwen-v5';
 const SHELL = [
   './',
   './index.html',
