@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080b0f">
+<meta name="description" content="JARVIS PC LINK — локальный чат с Qwen3-8B на Windows ПК">
+<title>JARVIS // PC LINK</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon-192.png" type="image/png">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div class="grid-bg" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="mono">JARVIS<span class="slash">//</span>PC LINK</span>
+    <span class="tag">LOCAL INFERENCE</span>
+  </div>
+  <div class="top-actions">
+    <span id="health" class="health unknown"><i></i><span>ПРОВЕРКА…</span></span>
+    <button id="settingsBtn" class="icon-btn" type="button" aria-label="Настройки">⚙</button>
+  </div>
+</header>
+
+<main class="shell">
+  <section class="chat" aria-label="Диалог">
+    <div id="messages" class="messages" aria-live="polite">
+      <div class="welcome">
+        <div class="welcome-mark">01</div>
+        <h1>Локальный канал открыт</h1>
+        <p>Запросы идут на llama.cpp вашего ПК через защищённый HTTPS-релей. Токен хранится только на этом устройстве.</p>
+      </div>
+    </div>
+
+    <form id="chatForm" class="composer">
+      <textarea id="prompt" rows="1" placeholder="Спросите Qwen на ПК…" aria-label="Сообщение"></textarea>
+      <button id="sendBtn" class="send" type="submit">ОТПРАВИТЬ<span class="arrow">↗</span></button>
+    </form>
+    <p class="hint">Enter — отправить · Shift+Enter — новая строка</p>
+  </section>
+</main>
+
+<aside id="settings" class="settings" hidden>
+  <div class="settings-head">
+    <h2>ПОДКЛЮЧЕНИЕ</h2>
+    <button id="closeSettings" class="icon-btn" type="button" aria-label="Закрыть">×</button>
+  </div>
+  <form id="settingsForm">
+    <label>Endpoint
+      <input id="endpoint" type="url" required spellcheck="false">
+    </label>
+    <label>Модель
+      <input id="model" type="text" required spellcheck="false">
+    </label>
+    <label>Токен доступа
+      <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="Выданный токен PC LINK">
+    </label>
+    <div class="two-col">
+      <label>Temperature
+        <input id="temperature" type="number" min="0" max="2" step="0.1" value="0.7">
+      </label>
+      <label>Max tokens
+        <input id="maxTokens" type="number" min="64" max="8192" step="64" value="1024">
+      </label>
+    </div>
+    <label class="check"><input id="thinking" type="checkbox"> Режим рассуждений Qwen3</label>
+    <label class="check"><input id="installPrompt" type="checkbox"> Показывать кнопку установки</label>
+    <div class="settings-actions">
+      <button id="testBtn" class="ghost" type="button">ПРОВЕРИТЬ ПК</button>
+      <button class="send" type="submit">СОХРАНИТЬ</button>
+    </div>
+  </form>
+  <button id="clearBtn" class="danger" type="button">ОЧИСТИТЬ ДИАЛОГ</button>
+  <p class="fineprint">Настройки хранятся только в этом браузере.</p>
+</aside>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="./app.js" defer></script>
+</body>
+</html>
