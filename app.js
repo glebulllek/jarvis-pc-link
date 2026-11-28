@@ -19,11 +19,21 @@
   let busy = false;
 
   function load(key, fallback) {
+    const empty = () => Array.isArray(fallback) ? [] : { ...fallback };
     try {
       const raw = localStorage.getItem(key);
-      return raw ? { ...fallback, ...JSON.parse(raw) } : { ...fallback };
+      if (!raw) return empty();
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(fallback)) {
+        // История — массив. Ранее здесь всегда возвращался объект, из-за чего
+        // history.push() падал до отправки запроса и PWA молча не работала.
+        return Array.isArray(parsed) ? parsed : empty();
+      }
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+        ? { ...fallback, ...parsed }
+        : empty();
     } catch (_) {
-      return { ...fallback };
+      return empty();
     }
   }
 
@@ -112,7 +122,10 @@
           model: settings.model,
           messages: [
             { role: 'system', content: 'Ты Джарвис, локальный помощник на ПК. Отвечай по-русски, коротко и по делу.' },
-            ...history.filter((m) => m.role === 'user' || m.role === 'assistant')
+            // Последний user уже добавлен в историю перед вызовом ask(),
+            // поэтому он не должен дублироваться в контексте запроса.
+            ...history.slice(0, -1)
+              .filter((m) => m.role === 'user' || m.role === 'assistant')
               .slice(-12)
               .map((m) => ({ role: m.role, content: m.text })),
             { role: 'user', content: text },
